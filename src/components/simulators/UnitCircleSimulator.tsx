@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { MathText } from '@/components/Math';
+import { ChallengePanel, type Challenge } from './shared/Challenges';
 
 const ACCENT = '#D2560F';
 const BLUE = '#0A5FCC';
@@ -127,6 +128,51 @@ export default function UnitCircleSimulator() {
     const parsed = parseAngle(v, useRad);
     if (parsed !== null) setDeg(parsed);
   };
+
+    const near = (p: number, q: number, t = 0.01) => Math.abs(p - q) <= t;
+
+  const challenges: Challenge[] = [
+    {
+      id: 'sin-half-q2',
+      title: 'Seno un medio, segundo cuadrante',
+      text: 'Encuentra el ángulo del segundo cuadrante cuyo seno vale 0,5.',
+      hint: 'El seno 0,5 se da en 30°. En el segundo cuadrante, el ángulo simétrico respecto al eje vertical es 180° − 30°.',
+      solved: quadrant === 2 && near(sin, 0.5, 0.005),
+      live: `${fmt(deg, 2)}°, sen = ${fmt(sin)}`,
+    },
+    {
+      id: 'cos-neg-q3',
+      title: 'Coseno negativo y seno negativo',
+      text: 'Encuentra el ángulo del tercer cuadrante en el que el coseno vale −√2/2 (≈ −0,707).',
+      hint: 'Es el simétrico de 45° respecto al origen: 180° + 45°.',
+      solved: quadrant === 3 && near(cos, -Math.SQRT1_2, 0.005),
+      live: `${fmt(deg, 2)}°, cos = ${fmt(cos)}`,
+    },
+    {
+      id: 'tan-minus-1',
+      title: 'Tangente −1',
+      text: 'Encuentra un ángulo del cuarto cuadrante cuya tangente valga −1.',
+      hint: 'Seno y coseno tienen el mismo valor absoluto y distinto signo. Mira 360° − 45°.',
+      solved: quadrant === 4 && !tanUndefined && near(tan, -1, 0.01),
+      live: tanUndefined ? 'tangente no existe' : `${fmt(deg, 2)}°, tan = ${fmt(tan)}`,
+    },
+    {
+      id: 'sin-06',
+      title: 'Seno 0,6 con el teclado',
+      text: 'Escribe en "Ángulo exacto" un ángulo del primer cuadrante cuyo seno sea 0,6 (con un error menor que 0,005).',
+      hint: 'No es un ángulo notable. Prueba valores cercanos a 37° y mira el seno hasta que salga 0,6.',
+      solved: quadrant === 1 && near(sin, 0.6, 0.005),
+      live: `sen = ${fmt(sin)}`,
+    },
+    {
+      id: 'tan-sqrt3-neg',
+      title: 'Tangente −√3',
+      text: 'Encuentra un ángulo con seno negativo, coseno positivo y tangente de −√3 (≈ −1,732).',
+      hint: 'Seno negativo y coseno positivo es el cuarto cuadrante. La tangente de 60° es √3, así que busca 360° − 60°.',
+      solved: !tanUndefined && sin < 0 && cos > 0 && near(tan, -Math.sqrt(3), 0.02),
+      live: tanUndefined ? 'tangente no existe' : `${fmt(deg, 2)}°, tan = ${fmt(tan)}`,
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -366,6 +412,8 @@ export default function UnitCircleSimulator() {
           </div>
         </div>
       </div>
+
+            <ChallengePanel simId="goniometrica" items={challenges} />
 
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-3">
         <h2 className="text-lg font-black text-slate-900">Explora con intención</h2>

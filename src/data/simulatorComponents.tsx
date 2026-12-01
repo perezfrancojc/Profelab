@@ -16,4 +16,7 @@ export const SIMULATOR_COMPONENTS: Record<string, ComponentType> = {
   integrales: dynamic(() => import('@/components/simulators/RiemannSimulator')),
   'tales-semejanza': dynamic(() => import('@/components/simulators/ThalesSimulator')),
   'cuerpos-geometricos': dynamic(() => import('@/components/simulators/SolidsSimulator')),
+  'atomo-bohr': dynamic(() => import('@/components/simulators/AtomSimulator')),
+  hibridacion: dynamic(() => import('@/components/simulators/HybridizationSimulator')),
+  'mecanismos-reaccion': dynamic(() => import('@/components/simulators/ReactionSimulator')),
 };

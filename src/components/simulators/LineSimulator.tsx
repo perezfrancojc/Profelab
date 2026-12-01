@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, Maximize2 } from 'lucide-react';
 import { MathText } from '@/components/Math';
+import { ChallengePanel, type Challenge } from './shared/Challenges';
 
 const ACCENT = '#D2560F';
 const SIZE = 480;
@@ -161,6 +162,51 @@ export default function LineSimulator() {
       : m > 0
       ? 'Pendiente positiva: la función es creciente.'
       : 'Pendiente negativa: la función es decreciente.';
+
+    const near = (p: number, q: number, t = 0.01) => Math.abs(p - q) <= t;
+
+  const challenges: Challenge[] = [
+    {
+      id: 'origin-neg',
+      title: 'Por el origen, hacia abajo',
+      text: 'Consigue una recta que pase por el origen y sea decreciente.',
+      hint: 'Pasar por el origen significa n = 0. Decreciente significa pendiente negativa.',
+      solved: near(n, 0) && m < -0.001,
+      live: `m = ${fmt(m)}, n = ${fmt(n)}`,
+    },
+    {
+      id: 'cuts-3-6',
+      title: 'Corta los dos ejes',
+      text: 'Haz que la recta corte al eje Y en 3 y al eje X en 6.',
+      hint: 'El corte con Y es n = 3. Para que corte al eje X en 6, 0 = 6m + 3, así que m = −0,5.',
+      solved: near(n, 3) && near(m, -0.5),
+      live: root !== null ? `corta a Y en ${fmt(n)} y a X en ${fmt(root)}` : 'no corta al eje X',
+    },
+    {
+      id: 'parallel',
+      title: 'Paralela',
+      text: 'Consigue una recta paralela a y = 2x + 1 que pase por (0, −4).',
+      hint: 'Las rectas paralelas tienen la misma pendiente. Y pasar por (0, −4) fija n.',
+      solved: near(m, 2) && near(n, -4),
+      live: `m = ${fmt(m)}, n = ${fmt(n)}`,
+    },
+    {
+      id: 'horizontal',
+      title: 'Horizontal a altura 5',
+      text: 'Dibuja la recta horizontal y = 5.',
+      hint: 'Una recta horizontal tiene pendiente 0. El valor de y es entonces n.',
+      solved: near(m, 0, 0.001) && near(n, 5),
+      live: `m = ${fmt(m)}, n = ${fmt(n)}`,
+    },
+    {
+      id: 'two-points',
+      title: 'Por dos puntos',
+      text: 'Consigue la recta que pasa por (1, 4) y por (3, 10).',
+      hint: 'La pendiente es (10 − 4)/(3 − 1) = 3. Después, con el punto (1, 4), calcula n.',
+      solved: near(m * 1 + n, 4) && near(m * 3 + n, 10),
+      live: `en x = 1 vale ${fmt(m + n)} y en x = 3 vale ${fmt(3 * m + n)}`,
+    },
+  ];
 
   const reset = () => {
     setM(1);
@@ -326,6 +372,8 @@ export default function LineSimulator() {
           </div>
         </div>
       </div>
+
+            <ChallengePanel simId="recta" items={challenges} />
 
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-3">
         <h2 className="text-lg font-black text-slate-900">Explora con intención</h2>

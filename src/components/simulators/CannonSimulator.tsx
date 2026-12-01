@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MathText } from '@/components/Math';
 import { ACCENT, CARD, GuidedQuestions, Slider, Tabs, fmt } from './shared/ui';
+import { ChallengePanel, type Challenge } from './shared/Challenges';
 
 type Shot = { v: number; ang: number; y0: number; g: number };
 
@@ -67,6 +68,8 @@ export default function CannonSimulator() {
   const [history, setHistory] = useState<Shot[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [landed, setLanded] = useState<Shot | null>(null);
+
   const targetRef = useRef(target);
   targetRef.current = target;
   const fastRef = useRef(fast);
@@ -102,6 +105,7 @@ export default function CannonSimulator() {
     setFlight(cur);
     setT(0);
     setMsg(null);
+    setLanded(null);
     setRunning(true);
   };
 
@@ -118,6 +122,7 @@ export default function CannonSimulator() {
       setT(tt);
       if (tt >= cc.T) {
         setRunning(false);
+        setLanded(flight);
         const diff = cc.range - targetRef.current;
         if (Math.abs(diff) <= 2.5) setMsg({ ok: true, text: `¡Diana! Has caído a ${fmt(cc.range)} m del cañón.` });
         else setMsg({ ok: false, text: diff < 0 ? `Te has quedado corto por ${fmt(-diff)} m.` : `Te has pasado por ${fmt(diff)} m.` });
@@ -153,6 +158,54 @@ export default function CannonSimulator() {
 
   const ball = flight ? at(flight, t) : null;
   const tr = target;
+
+    const ld = landed ? calc(landed) : null;
+  const earth = landed ? Math.abs(landed.g - 9.8) < 1e-9 : false;
+  const moon = landed ? Math.abs(landed.g - 1.62) < 1e-9 : false;
+  const hit100 = !!ld && !!landed && earth && landed.y0 === 0 && Math.abs(ld.range - 100) <= 3;
+
+  const challenges: Challenge[] = [
+    {
+      id: 'c100',
+      title: 'A cien metros',
+      text: 'En la Tierra y desde el suelo (y₀ = 0), haz un disparo que caiga a 100 m (± 3 m).',
+      hint: 'Con 45°, el alcance es v₀²/g. Necesitas v₀² ≈ 980. Prueba v₀ ≈ 31 m/s.',
+      solved: hit100,
+      live: ld ? `último disparo: ${fmt(ld.range)} m` : 'dispara para comprobar',
+    },
+    {
+      id: 'c100-low',
+      title: 'Tiro tendido',
+      text: 'Cae también a 100 m (± 3 m), pero con un ángulo de 25° o menos.',
+      hint: 'Con menos ángulo, el alcance baja: compénsalo con más velocidad. Prueba v₀ ≈ 36 m/s.',
+      solved: hit100 && !!landed && landed.ang <= 25,
+      live: landed && ld ? `${landed.ang}°, ${fmt(ld.range)} m` : 'dispara para comprobar',
+    },
+    {
+      id: 'c100-high',
+      title: 'Tiro con parábola alta',
+      text: 'Otra vez a 100 m (± 3 m), pero con un ángulo de 65° o más.',
+      hint: 'Los ángulos complementarios dan el mismo alcance: si 25° vale, 65° también, con la misma velocidad.',
+      solved: hit100 && !!landed && landed.ang >= 65,
+      live: landed && ld ? `${landed.ang}°, ${fmt(ld.range)} m` : 'dispara para comprobar',
+    },
+    {
+      id: 'moon',
+      title: 'Golf lunar',
+      text: 'En la Luna, consigue un alcance de al menos 300 m con una velocidad de 30 m/s o menos.',
+      hint: 'La gravedad lunar es 6 veces menor: con 45° y 30 m/s el alcance es v₀²/g, mucho más de 300 m.',
+      solved: moon && !!ld && ld.range >= 300 && !!landed && landed.v <= 30,
+      live: landed && ld ? `${landed.v} m/s → ${fmt(ld.range)} m` : 'cambia a la Luna y dispara',
+    },
+    {
+      id: 'high-short',
+      title: 'Alto pero corto',
+      text: 'En la Tierra, haz un disparo con altura máxima entre 19 y 21 m y un alcance menor de 40 m.',
+      hint: 'Un ángulo grande (más de 63°) sube mucho y avanza poco. Prueba 75° y v₀ ≈ 20 m/s.',
+      solved: earth && !!ld && ld.hmax >= 19 && ld.hmax <= 21 && ld.range < 40,
+      live: ld ? `altura ${fmt(ld.hmax)} m, alcance ${fmt(ld.range)} m` : 'dispara para comprobar',
+    },
+  ];
 
   return (
     <div className="space-y-8">
@@ -295,7 +348,7 @@ export default function CannonSimulator() {
           </div>
         </div>
       </div>
-
+      <ChallengePanel simId="canon" items={challenges} />
       <GuidedQuestions items={QUESTIONS} />
     </div>
   );

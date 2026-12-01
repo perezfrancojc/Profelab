@@ -151,6 +151,34 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['mat-1eso', 'mat-2eso', 'mat-3eso', 'mat-4eso'],
     keywords: ['cuerpo', 'volumen', 'geometr'],
   },
+
+    {
+    slug: 'atomo-bohr',
+    title: 'El átomo de Bohr y los saltos cuánticos',
+    description: 'Lanza fotones a un átomo: solo absorbe la energía exacta de un salto. Observa cómo emite luz al relajarse y construye su espectro.',
+    subject: 'fq',
+    levels: '3.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-3eso', 'fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['atom', 'estructura', 'bohr', 'espectro'],
+  },
+  {
+    slug: 'hibridacion',
+    title: 'Hibridación de orbitales sp, sp² y sp³',
+    description: 'Mezcla orbitales s y p en 3D, mira los orbitales híbridos resultantes y relaciona la hibridación con la geometría molecular.',
+    subject: 'fq',
+    levels: '1.º y 2.º Bachillerato',
+    subjectIds: ['fq-1bach', 'fq-2bach'],
+    keywords: ['hibrid', 'enlace', 'organic', 'carbono', 'geometria'],
+  },
+  {
+    slug: 'mecanismos-reaccion',
+    title: 'Mecanismos de reacción y estado de transición',
+    description: 'Avanza y retrocede en el tiempo para ver cómo se rompen y se forman los enlaces, con el estado de transición y el perfil de energía.',
+    subject: 'fq',
+    levels: '4.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['reaccion', 'cinetic', 'mecanismo', 'estequiometr', 'organic'],
+  },
 ];
 
 function normalize(text: string) {

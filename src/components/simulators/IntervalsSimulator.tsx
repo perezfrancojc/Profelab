@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { MathText } from '@/components/Math';
 import { ACCENT, BLUE, CARD, GuidedQuestions, Slider, fmt } from './shared/ui';
+import { ChallengePanel, type Challenge } from './shared/Challenges';
 
 type Iv = { lo: number; hi: number; lc: boolean; hc: boolean };
 type Row = { lo: string; hi: string; lc: boolean; hc: boolean; loInf: boolean; hiInf: boolean };
@@ -74,6 +75,8 @@ const ineqTex = (i: Iv) => {
   return `${num(i.lo)} ${i.lc ? '\\leq' : '<'} x ${i.hc ? '\\leq' : '<'} ${num(i.hi)}`;
 };
 const has = (l: Iv[], x: number) => l.some((i) => (x > i.lo || (x === i.lo && i.lc)) && (x < i.hi || (x === i.hi && i.hc)));
+const sameIv = (p: Iv, q: Iv) => p.lo === q.lo && p.hi === q.hi && p.lc === q.lc && p.hc === q.hc;
+const sameSet = (l: Iv[], e: Iv[]) => l.length === e.length && l.every((i, k) => sameIv(i, e[k]));
 
 /* ---------- Estado ---------- */
 const toNum = (s: string) => { const v = parseFloat(s); return Number.isFinite(v) ? v : 0; };
@@ -160,6 +163,54 @@ export default function IntervalsSimulator() {
   const resultTex = setTex(result);
   const resultIneq = result.length ? result.map(ineqTex).join('\\ \\text{ o }\\ ') : '\\varnothing';
   const builder = !result.length ? '\\varnothing' : result.length === 1 && ineqTex(result[0]) === '\\mathbb{R}' ? '\\mathbb{R}' : `\\{x \\in \\mathbb{R} \\mid ${resultIneq}\\}`;
+    const challenges: Challenge[] = [
+    {
+      id: 'inter-1-3',
+      title: 'Intersección a medida',
+      text: 'Elige la operación A ∩ B y consigue como resultado [1, 3).',
+      hint: 'La intersección empieza en el mayor de los extremos inferiores y acaba en el menor de los superiores. Pon A = [0, 3) y B = [1, 5], por ejemplo.',
+      solved: exprId === 'i' && sameSet(result, [{ lo: 1, hi: 3, lc: true, hc: false }]),
+      live: `resultado ${result.length ? result.map((i) => `${i.lc ? '[' : '('}${num(i.lo).replace(/\\/g, '')},${num(i.hi).replace(/\\/g, '')}${i.hc ? ']' : ')'}`).join(' ∪ ') : '∅'}`,
+    },
+    {
+      id: 'union-rays',
+      title: 'Dos semirrectas',
+      text: 'Con A ∪ B, consigue (−∞, 2] ∪ (5, +∞).',
+      hint: 'Pon A con extremo inferior −∞ y superior 2 cerrado, y B de 5 (abierto) a +∞.',
+      solved:
+        exprId === 'u' &&
+        sameSet(result, [
+          { lo: -Infinity, hi: 2, lc: false, hc: true },
+          { lo: 5, hi: Infinity, lc: false, hc: false },
+        ]),
+    },
+    {
+      id: 'diff-empty',
+      title: 'Todo dentro de B',
+      text: 'Con A − B, haz que el resultado sea vacío con un A que no esté vacío.',
+      hint: 'A − B queda vacío cuando A está contenido dentro de B. Elige A = [1, 2] y B = [0, 5].',
+      solved: exprId === 'd' && result.length === 0 && sets[0].length > 0,
+    },
+    {
+      id: 'complement',
+      title: 'Complementario',
+      text: 'Con Aᶜ, consigue (−∞, −1) ∪ [4, +∞).',
+      hint: 'El complementario invierte los extremos: si A es [−1, 4), Aᶜ deja fuera lo que A incluye.',
+      solved:
+        exprId === 'c' &&
+        sameSet(result, [
+          { lo: -Infinity, hi: -1, lc: false, hc: false },
+          { lo: 4, hi: Infinity, lc: true, hc: false },
+        ]),
+    },
+    {
+      id: 'one-point',
+      title: 'Un único punto',
+      text: 'Con A ∩ B ∩ C, consigue que el resultado sea justo el punto {2}.',
+      hint: 'Haz que los tres intervalos incluyan el 2 y que dos de ellos solo se toquen en 2 con extremos cerrados: A = [0, 2], B = [2, 5].',
+      solved: exprId === 'i3' && sameSet(result, [{ lo: 2, hi: 2, lc: true, hc: true }]),
+    },
+  ];
 
   return (
     <div className="space-y-8">
@@ -274,7 +325,7 @@ export default function IntervalsSimulator() {
           </div>
         </div>
       </div>
-
+      <ChallengePanel simId="intervalos" items={challenges} />
       <GuidedQuestions items={QUESTIONS} />
     </div>
   );

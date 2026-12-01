@@ -11,10 +11,12 @@ export function Viewer3D({
   draw,
   half = 10,
   label,
+  box = true,
 }: {
   draw: (g: CanvasRenderingContext2D, P: Project, size: number) => void;
   half?: number;
   label: string;
+  box?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [rot, setRot] = useState({ yaw: 0.7, pitch: 0.45 });
@@ -43,46 +45,46 @@ export function Viewer3D({
       return { x: W / 2 + x1 * k, y: W / 2 - z2 * k, d: y2 };
     };
 
-    // Cubo
-    const V: number[][] = [];
-    for (const x of [-half, half]) for (const y of [-half, half]) for (const z of [-half, half]) V.push([x, y, z]);
-    g.strokeStyle = '#cbd5e1';
-    g.lineWidth = 1;
-    for (let i = 0; i < 8; i++) {
-      for (let j = i + 1; j < 8; j++) {
-        const diff = [0, 1, 2].filter((a) => V[i][a] !== V[j][a]).length;
-        if (diff !== 1) continue;
-        const a = P(V[i][0], V[i][1], V[i][2]);
-        const b = P(V[j][0], V[j][1], V[j][2]);
+    if (box) {
+      const V: number[][] = [];
+      for (const x of [-half, half]) for (const y of [-half, half]) for (const z of [-half, half]) V.push([x, y, z]);
+      g.strokeStyle = '#cbd5e1';
+      g.lineWidth = 1;
+      for (let i = 0; i < 8; i++) {
+        for (let j = i + 1; j < 8; j++) {
+          const diff = [0, 1, 2].filter((a) => V[i][a] !== V[j][a]).length;
+          if (diff !== 1) continue;
+          const a = P(V[i][0], V[i][1], V[i][2]);
+          const b = P(V[j][0], V[j][1], V[j][2]);
+          g.beginPath();
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+          g.stroke();
+        }
+      }
+
+      const axes: [number[], number[], string][] = [
+        [[-half, 0, 0], [half, 0, 0], 'x'],
+        [[0, -half, 0], [0, half, 0], 'y'],
+        [[0, 0, -half], [0, 0, half], 'z'],
+      ];
+      g.strokeStyle = '#64748b';
+      g.fillStyle = '#334155';
+      g.font = '600 13px sans-serif';
+      for (const [p0, p1, name] of axes) {
+        const a = P(p0[0], p0[1], p0[2]);
+        const b = P(p1[0], p1[1], p1[2]);
         g.beginPath();
         g.moveTo(a.x, a.y);
         g.lineTo(b.x, b.y);
         g.stroke();
+        const t = P(p1[0] * 1.1, p1[1] * 1.1, p1[2] * 1.1);
+        g.fillText(name, t.x - 4, t.y + 4);
       }
     }
 
-    // Ejes
-    const axes: [number[], number[], string][] = [
-      [[-half, 0, 0], [half, 0, 0], 'x'],
-      [[0, -half, 0], [0, half, 0], 'y'],
-      [[0, 0, -half], [0, 0, half], 'z'],
-    ];
-    g.strokeStyle = '#64748b';
-    g.fillStyle = '#334155';
-    g.font = '600 13px sans-serif';
-    for (const [p0, p1, name] of axes) {
-      const a = P(p0[0], p0[1], p0[2]);
-      const b = P(p1[0], p1[1], p1[2]);
-      g.beginPath();
-      g.moveTo(a.x, a.y);
-      g.lineTo(b.x, b.y);
-      g.stroke();
-      const t = P(p1[0] * 1.1, p1[1] * 1.1, p1[2] * 1.1);
-      g.fillText(name, t.x - 4, t.y + 4);
-    }
-
     draw(g, P, W);
-  }, [draw, rot, half]);
+  }, [draw, rot, half, box]);
 
   return (
     <div>

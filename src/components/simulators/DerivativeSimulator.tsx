@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { MathText } from '@/components/Math';
 import { Plane, SIZE, type Bounds, type PlaneCtx } from './shared/Plane';
 import { ACCENT, BLUE, CARD, GuidedQuestions, Slider, Tabs, fmt } from './shared/ui';
+import { ChallengePanel, type Challenge } from './shared/Challenges';
 
 type FKey = 'cuad' | 'cubica' | 'sen' | 'exp' | 'abs' | 'inv';
 type Tab = 'tan' | 'der';
@@ -121,6 +122,59 @@ export default function DerivativeSimulator() {
 
   const HS = [2, 1, 0.5, 0.1, 0.01];
   const rows = [1, 0.5, 0.1, 0.01, 0.001];
+
+    const nearV = (p: number, q: number, t: number) => Math.abs(p - q) <= t;
+
+  const challenges: Challenge[] = [
+    {
+      id: 'x2-slope-6',
+      title: 'Pendiente 6',
+      text: 'En f(x) = x², coloca el punto a donde la tangente tenga pendiente 6.',
+      hint: 'La derivada de x² es 2x. Resuelve 2a = 6.',
+      solved: fk === 'cuad' && hasM && nearV(m, 6, 0.05),
+      live: hasM ? `f′(${fmt(a)}) = ${f3(m)}` : undefined,
+    },
+    {
+      id: 'cubic-max',
+      title: 'Tangente horizontal (1)',
+      text: 'En f(x) = x³ − 3x, encuentra un punto con a > 0 donde la tangente sea horizontal.',
+      hint: 'La tangente es horizontal cuando f′(a) = 3a² − 3 = 0.',
+      solved: fk === 'cubica' && a > 0 && hasM && nearV(m, 0, 0.1),
+      live: hasM ? `f′(${fmt(a)}) = ${f3(m)}` : undefined,
+    },
+    {
+      id: 'cubic-min',
+      title: 'Tangente horizontal (2)',
+      text: 'En la misma función, encuentra el otro punto con a < 0 donde la tangente sea horizontal.',
+      hint: 'La ecuación 3a² − 3 = 0 tiene dos soluciones simétricas.',
+      solved: fk === 'cubica' && a < 0 && hasM && nearV(m, 0, 0.1),
+      live: hasM ? `f′(${fmt(a)}) = ${f3(m)}` : undefined,
+    },
+    {
+      id: 'sin-minus-1',
+      title: 'Seno bajando a tope',
+      text: 'En f(x) = sen x, encuentra un punto donde la pendiente de la tangente sea −1.',
+      hint: 'La derivada del seno es el coseno. ¿Dónde vale −1 el coseno? Piensa en π ≈ 3,14.',
+      solved: fk === 'sen' && hasM && nearV(m, -1, 0.02),
+      live: hasM ? `f′(${fmt(a)}) = ${f3(m)}` : undefined,
+    },
+    {
+      id: 'exp-slope-2',
+      title: 'Exponencial con pendiente 2',
+      text: 'En f(x) = eˣ, consigue una tangente de pendiente 2.',
+      hint: 'La derivada de eˣ es eˣ. Necesitas eᵃ = 2, o sea a = ln 2 ≈ 0,69.',
+      solved: fk === 'exp' && hasM && nearV(m, 2, 0.05),
+      live: hasM ? `f′(${fmt(a)}) = ${f3(m)}` : undefined,
+    },
+    {
+      id: 'abs-corner',
+      title: 'El pico que no se deriva',
+      text: 'En f(x) = |x|, encuentra el punto donde no existe la derivada.',
+      hint: 'Mira la tabla de límites laterales: ¿en qué punto las pendientes de izquierda y derecha no coinciden?',
+      solved: fk === 'abs' && notDiff,
+      live: fk === 'abs' ? `a = ${fmt(a)}` : 'elige |x|',
+    },
+  ];
 
   return (
     <div className="space-y-8">
@@ -241,7 +295,7 @@ export default function DerivativeSimulator() {
           )}
         </div>
       </div>
-
+          <ChallengePanel simId="derivadas" items={challenges} />
       <GuidedQuestions items={QUESTIONS} />
     </div>
   );

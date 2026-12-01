@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, Maximize2 } from 'lucide-react';
 import { MathText } from '@/components/Math';
+import { ChallengePanel, type Challenge } from './shared/Challenges';
 
 const ACCENT = '#D2560F';
 const SIZE = 480;
@@ -188,6 +189,54 @@ export default function ParabolaSimulator() {
     : disc === 0
     ? 'Discriminante cero: una solución doble.'
     : 'Discriminante negativo: no hay soluciones reales.';
+  
+  const near = (p: number, q: number, t = 0.05) => Math.abs(p - q) <= t;
+  const hasRoots = (r1: number, r2: number) =>
+    roots.length === 2 &&
+    ((near(roots[0], r1) && near(roots[1], r2)) || (near(roots[0], r2) && near(roots[1], r1)));
+
+  const challenges: Challenge[] = [
+    {
+      id: 'roots-2-5',
+      title: 'Raíces a medida',
+      text: 'Consigue una parábola cuyas raíces sean x = 2 y x = 5.',
+      hint: 'Con a = 1, la parábola es (x − 2)(x − 5) = x² − 7x + 10. ¿Qué valen b y c?',
+      solved: !isLine && hasRoots(2, 5),
+      live: roots.length ? `raíces ${roots.map(fmt).join(' y ')}` : 'sin raíces reales',
+    },
+    {
+      id: 'vertex',
+      title: 'Vértice en su sitio',
+      text: 'Coloca el vértice exactamente en (3, −4).',
+      hint: 'La coordenada x del vértice es −b/2a. Con a = 1, b debe valer −6; después ajusta c.',
+      solved: !isLine && near(xv, 3) && near(yv, -4),
+      live: isLine ? 'a = 0, es una recta' : `vértice (${fmt(xv)}, ${fmt(yv)})`,
+    },
+    {
+      id: 'double',
+      title: 'Solución doble',
+      text: 'Haz que la ecuación tenga una única solución, x = −2 (discriminante 0).',
+      hint: 'El vértice debe estar sobre el eje X en x = −2. Prueba con a = 1 y b = 4.',
+      solved: !isLine && Math.abs(disc) < 1e-6 && near(xv, -2),
+      live: `discriminante ${fmt(disc)}`,
+    },
+    {
+      id: 'no-real',
+      title: 'Boca abajo y sin suelo',
+      text: 'Consigue una parábola abierta hacia abajo que no corte al eje X.',
+      hint: 'Con a negativa, el vértice es el punto más alto: tiene que quedar por debajo del eje X (c negativo).',
+      solved: a < -0.01 && disc < 0,
+      live: `a = ${fmt(a)}, discriminante ${fmt(disc)}`,
+    },
+    {
+      id: 'symmetric',
+      title: 'Raíces simétricas',
+      text: 'Consigue raíces opuestas: x = −3 y x = 3.',
+      hint: 'Si las raíces son opuestas, el eje de simetría es x = 0, así que b = 0. Con a = 1, c = −9.',
+      solved: !isLine && hasRoots(-3, 3),
+      live: roots.length ? `raíces ${roots.map(fmt).join(' y ')}` : 'sin raíces reales',
+    },
+  ];
 
   const reset = () => {
     setA(1);
@@ -363,6 +412,8 @@ export default function ParabolaSimulator() {
           </div>
         </div>
       </div>
+
+            <ChallengePanel simId="parabola" items={challenges} />
 
       {/* Preguntas guiadas */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-3">

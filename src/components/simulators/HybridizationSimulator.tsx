@@ -15,6 +15,10 @@ type Conf = {
 const S3 = Math.sqrt(3);
 const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (v: number[]) => { const l = Math.hypot(v[0], v[1], v[2]); return v.map((x) => x / l); };
+const cross = (u: number[], v: number[]) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+const nameOf = (v: number[] | null) => (!v ? 's' : v[0] ? 'pₓ' : v[1] ? 'p_y' : 'p_z');
 
 const CONF: Record<Hyb, Conf> = {
   sp3: {
@@ -52,7 +56,7 @@ const MOLS: { f: string; central: string; dom: number; lone: number; hyb: Hyb; g
 ];
 
 /* Malla de la esfera unidad */
-const LAT = 14, LON = 28;
+const LAT = 22, LON = 40;
 const UNIT: number[][][] = [];
 for (let i = 0; i <= LAT; i++) {
   const row: number[][] = [];
@@ -64,18 +68,20 @@ for (let i = 0; i <= LAT; i++) {
   UNIT.push(row);
 }
 const LIGHT = norm([0.4, -0.5, 0.8]);
+const K = 0.62;
+const A_S = 1.2; // amplitud del orbital s (para que se vea con tamaño similar al de un p)
 
 const amp = (u: number[], c: Conf, k: number, t: number) => {
   const s = c.src[k];
-  const a0 = s ? S3 * dot(s, u) : 1;
-  const a1 = c.cs + S3 * c.cp * dot(c.dirs[k], u);
+  const a0 = s ? S3 * dot(s, u) : A_S;
+  const a1 = c.cs * A_S + S3 * c.cp * dot(c.dirs[k], u);
   return (1 - t) * a0 + t * a1;
 };
 
 const QUESTIONS = [
   { q: '¿Por qué el carbono "promociona" un electrón de 2s a 2p antes de hibridarse?', a: 'En su estado fundamental (2s² 2p²) solo tiene 2 electrones desapareados y formaría 2 enlaces. Al promocionar uno (2s¹ 2p³) tiene 4 electrones desapareados. El gasto de energía se compensa de sobra con la energía que se libera al formar 4 enlaces.' },
-  { q: 'Mira cada orbital híbrido: ¿por qué tiene un lóbulo grande y otro pequeño?', a: 'Porque se suman las funciones s y p: en un lado se suman (lóbulo grande) y en el opuesto se restan (lóbulo pequeño, de fase opuesta). El lóbulo grande es el que solapa con otro átomo y forma el enlace σ.' },
-  { q: 'Cambia a sp². ¿Qué orbital queda sin hibridar y para qué sirve?', a: 'Un orbital p (el pz, perpendicular al plano). Solapa lateralmente con el de otro carbono y forma el enlace π del doble enlace del eteno.' },
+  { q: 'Mira el paso 1 y luego cada orbital híbrido: ¿por qué tiene un lóbulo grande y otro pequeño?', a: 'Porque se suman las funciones s y p: en un lado se suman (lóbulo grande) y en el opuesto se restan (lóbulo pequeño, de fase opuesta, en otro color). El lóbulo grande es el que solapa con otro átomo y forma el enlace σ.' },
+  { q: 'Cambia a sp². ¿Qué orbital queda sin hibridar y para qué sirve?', a: 'Un orbital p (el p_z, perpendicular al plano, en tono claro). Solapa lateralmente con el de otro carbono y forma el enlace π del doble enlace del eteno.' },
   { q: '¿Por qué los ángulos son 109,5°, 120° y 180°?', a: 'Son las orientaciones que mantienen los orbitales híbridos lo más separados posible (menor repulsión entre pares de electrones): tetraedro, triángulo y recta.' },
   { q: 'Elige NH₃ y H₂O en la tabla. Siendo sp³ como el CH₄, ¿por qué sus ángulos son menores?', a: 'Porque uno o dos de los cuatro orbitales híbridos contienen pares libres, que repelen más que los pares de enlace y cierran el ángulo (107° y 104,5°).' },
 ];
@@ -92,7 +98,7 @@ function Slot({ x, y, up, down }: { x: number; y: number; up?: boolean; down?: b
 
 export default function HybridizationSimulator() {
   const [hyb, setHyb] = useState<Hyb>('sp3');
-  const [t, setT] = useState(1);
+  const [stage, setStage] = useState(100);
   const [solo, setSolo] = useState<number | null>(null);
   const [showAtoms, setShowAtoms] = useState(false);
   const [mol, setMol] = useState<number | null>(0);
@@ -102,15 +108,18 @@ export default function HybridizationSimulator() {
   const nH = c.dirs.length;
   const angle = nH > 1 ? (Math.acos(Math.max(-1, Math.min(1, dot(c.dirs[0], c.dirs[1])))) * 180) / Math.PI : 0;
 
+  const sep = 1 - smooth(0, 35, stage);
+  const t = smooth(35, 100, stage);
+
   useEffect(() => {
     if (!anim) return;
     let raf = 0, prev = performance.now(), cur = 0;
-    setT(0);
+    setStage(0);
     const loop = (now: number) => {
-      cur = Math.min(1, cur + (now - prev) / 3200);
+      cur = Math.min(100, cur + ((now - prev) / 8000) * 100);
       prev = now;
-      setT(cur);
-      if (cur >= 1) { setAnim(false); return; }
+      setStage(cur);
+      if (cur >= 100) { setAnim(false); return; }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -118,30 +127,54 @@ export default function HybridizationSimulator() {
   }, [anim]);
 
   const changeHyb = (h: Hyb) => { setHyb(h); setSolo(null); setAnim(false); };
+  const goStage = (v: number) => { setAnim(false); setStage(v); };
+
+  const stageText =
+    stage < 17 ? 'Paso 1 · Los orbitales atómicos, por separado: un orbital s (esfera) y orbitales p (dos lóbulos opuestos).'
+    : stage < 35 ? 'Paso 2 · Se superponen en el mismo átomo: todos comparten el núcleo.'
+    : stage < 100 ? 'Paso 3 · Se mezclan: los lóbulos se reorientan y se deforman.'
+    : `Paso 4 · Orbitales híbridos ${c.label} finales.`;
+
+  const entries = [
+    ...c.dirs.map((_, k) => ({ kind: 'h' as const, k, name: nameOf(c.src[k]) })),
+    ...c.fixed.map((v) => ({ kind: 'f' as const, k: -1, v, name: nameOf(v) })),
+  ];
+  const N = entries.length;
+  const half = 1.9 + 2.1 * sep;
 
   const draw = (g: CanvasRenderingContext2D, P: Project) => {
     type Item = { d: number; paint: () => void };
     const items: Item[] = [];
 
-    const addOrbital = (fn: (u: number[]) => number, alpha: number) => {
+    const addOrbital = (fn: (u: number[]) => number, off: number, light: boolean) => {
       const vals: number[][] = [];
+      const p3: number[][][] = [];
       const pr: { x: number; y: number; d: number }[][] = [];
       for (let i = 0; i <= LAT; i++) {
-        vals.push([]); pr.push([]);
+        vals.push([]); p3.push([]); pr.push([]);
         for (let j = 0; j <= LON; j++) {
           const u = UNIT[i][j];
           const a = fn(u);
-          const r = 0.55 * Math.pow(Math.abs(a), 1.5);
+          const r = K * Math.pow(Math.abs(a), 1.5);
+          const p = [off + u[0] * r, u[1] * r, u[2] * r];
           vals[i].push(a);
-          pr[i].push(P(u[0] * r, u[1] * r, u[2] * r));
+          p3[i].push(p);
+          pr[i].push(P(p[0], p[1], p[2]));
         }
       }
       for (let i = 0; i < LAT; i++) for (let j = 0; j < LON; j++) {
         const a = (vals[i][j] + vals[i + 1][j] + vals[i + 1][j + 1] + vals[i][j + 1]) / 4;
+        const q0 = p3[i][j], q1 = p3[i + 1][j], q3 = p3[i][j + 1];
+        const n = cross([q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]], [q3[0] - q0[0], q3[1] - q0[1], q3[2] - q0[2]]);
+        const nl = Math.hypot(n[0], n[1], n[2]);
+        if (nl < 1e-9) continue;
+        const shade = Math.abs(dot(n, LIGHT)) / nl;
+        const f = 0.5 + 0.5 * shade;
+        const base = a >= 0 ? [37, 99, 235] : [234, 88, 12];
+        const mix = light ? 0.45 : 0;
+        const col = base.map((v) => Math.round((v * f) * (1 - mix) + 255 * mix));
+        const fill = `rgb(${col[0]},${col[1]},${col[2]})`;
         const pts = [pr[i][j], pr[i + 1][j], pr[i + 1][j + 1], pr[i][j + 1]];
-        const shade = 0.5 + 0.5 * dot(UNIT[i][j], LIGHT);
-        const col = a >= 0 ? '37,99,235' : '234,88,12';
-        const fill = `rgba(${col},${alpha * (0.5 + 0.4 * shade)})`;
         items.push({
           d: pts.reduce((s, q) => s + q.d, 0) / 4,
           paint: () => {
@@ -152,31 +185,33 @@ export default function HybridizationSimulator() {
             g.fillStyle = fill;
             g.fill();
             g.strokeStyle = fill;
-            g.lineWidth = 0.6;
+            g.lineWidth = 0.8;
             g.stroke();
           },
         });
       }
     };
 
-    for (let k = 0; k < nH; k++) {
-      if (solo !== null && solo !== k) continue;
-      addOrbital((u) => amp(u, c, k, t), 0.85);
-    }
-    c.fixed.forEach((e) => addOrbital((u) => S3 * dot(e, u), 0.5));
+    entries.forEach((e, idx) => {
+      const off = (idx - (N - 1) / 2) * 3 * sep;
+      if (e.kind === 'h') {
+        if (solo !== null && solo !== e.k) return;
+        addOrbital((u) => amp(u, c, e.k, t), off, false);
+      } else {
+        addOrbital((u) => S3 * dot(e.v, u), off, sep < 0.02);
+      }
+    });
 
-    // Núcleo
     const o = P(0, 0, 0);
-    items.push({ d: o.d, paint: () => { g.beginPath(); g.arc(o.x, o.y, 6, 0, Math.PI * 2); g.fillStyle = '#0f172a'; g.fill(); } });
+    if (sep < 0.5) items.push({ d: o.d, paint: () => { g.beginPath(); g.arc(o.x, o.y, 5, 0, Math.PI * 2); g.fillStyle = '#0f172a'; g.fill(); } });
 
-    // Átomos enlazados
-    if (showAtoms) {
+    if (showAtoms && sep < 0.05) {
       c.dirs.forEach((dv, k) => {
         if (solo !== null && solo !== k) return;
-        const p = P(dv[0] * 2.4, dv[1] * 2.4, dv[2] * 2.4);
+        const p = P(dv[0] * 2.7, dv[1] * 2.7, dv[2] * 2.7);
         const isC = c.atoms[k] === 'C';
         items.push({
-          d: (p.d + o.d) / 2,
+          d: Math.min(p.d, o.d) - 5,
           paint: () => {
             g.save();
             g.globalAlpha = 0.25 + 0.75 * t * t;
@@ -198,11 +233,25 @@ export default function HybridizationSimulator() {
 
     items.sort((a, b) => b.d - a.d);
     for (const it of items) it.paint();
+
+    // Etiquetas de los orbitales atómicos
+    if (sep > 0.15) {
+      g.save();
+      g.font = '800 15px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      entries.forEach((e, idx) => {
+        const off = (idx - (N - 1) / 2) * 3 * sep;
+        const q = P(off, 0, -1.9);
+        g.globalAlpha = Math.min(1, (sep - 0.15) * 2);
+        g.fillStyle = '#0f172a';
+        g.fillText(e.name, q.x, q.y);
+      });
+      g.restore();
+    }
   };
 
   const m = mol !== null ? MOLS[mol] : null;
-
-  // Diagrama de promoción
   const colX = [10, 150, 290];
   const yP = 56, yH = 100, yS = 144;
 
@@ -215,24 +264,32 @@ export default function HybridizationSimulator() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className={`${CARD} sm:p-4 self-start`}>
-          <Viewer3D draw={draw} half={1.9} box={false} label={`Orbitales híbridos ${c.label}`} />
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-600 mt-2">
-            <span className="inline-flex items-center gap-1.5"><i className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: '#2563eb' }} /> Fase positiva</span>
-            <span className="inline-flex items-center gap-1.5"><i className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: '#ea580c' }} /> Fase negativa</span>
-            {c.fixed.length > 0 && <span className="inline-flex items-center gap-1.5"><i className="w-3.5 h-3.5 rounded-full inline-block opacity-50" style={{ background: '#2563eb' }} /> p sin hibridar</span>}
+          <Viewer3D draw={draw} half={half} box={false} label={`Orbitales ${c.label}`} />
+          <p className="text-sm font-semibold text-slate-800 text-center mt-2 min-h-[2.6rem]">{stageText}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-600 mt-1">
+            <span className="inline-flex items-center gap-1.5"><i className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: '#2563eb' }} /> Fase positiva (+)</span>
+            <span className="inline-flex items-center gap-1.5"><i className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: '#ea580c' }} /> Fase negativa (−)</span>
+            {c.fixed.length > 0 && <span className="inline-flex items-center gap-1.5"><i className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: '#9dbbf5' }} /> p sin hibridar</span>}
           </div>
         </div>
 
         <div className="space-y-4">
           <div className={`${CARD} space-y-4`}>
-            <Slider label="\text{Mezcla}" value={Math.round(t * 100)} onChange={(v) => { setAnim(false); setT(v / 100); }} min={0} max={100} step={1} unit="%" color={BLUE} />
-            <p className="text-[11px] text-slate-500 -mt-2">0 %: orbitales atómicos s y p · 100 %: orbitales híbridos.</p>
+            <div>
+              <p className="text-xs font-bold text-slate-500 mb-1.5">Etapas</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[['1 · s y p separados', 0], ['2 · Superpuestos', 35], ['3 · Mezclando', 68], ['4 · Híbridos', 100]].map(([lb, v]) => (
+                  <button key={lb as string} type="button" onClick={() => goStage(v as number)} className="px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">{lb}</button>
+                ))}
+              </div>
+            </div>
+            <Slider label="\text{Etapa}" value={Math.round(stage)} onChange={goStage} min={0} max={100} step={1} unit="%" color={BLUE} />
             <button type="button" onClick={() => setAnim(true)} className="w-full text-white font-bold text-sm py-2.5 rounded-xl transition hover:opacity-90" style={{ backgroundColor: BLUE }}>
-              {anim ? 'Hibridando…' : '▶ Animar hibridación'}
+              {anim ? 'Animando…' : '▶ Animar todo el proceso'}
             </button>
 
             <div>
-              <p className="text-xs font-bold text-slate-500 mb-1.5">Orbital híbrido</p>
+              <p className="text-xs font-bold text-slate-500 mb-1.5">Orbital</p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" onClick={() => setSolo(null)} className={`px-3 py-1.5 rounded-lg text-sm font-bold transition ${solo === null ? 'text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`} style={solo === null ? { backgroundColor: BLUE } : undefined}>Todos</button>
                 {c.dirs.map((_, k) => (
@@ -249,12 +306,13 @@ export default function HybridizationSimulator() {
 
           <div className={`${CARD} space-y-1.5 text-sm text-slate-700`}>
             <p><MathText text={`$${c.tex} = ${fmt(c.pct[0])}\\%\\ s + ${fmt(c.pct[1])}\\%\\ p$`} /></p>
+            <p><span className="font-bold text-slate-900">Se combinan: </span>{entries.filter((e) => e.kind === 'h').map((e) => e.name).join(' + ')}</p>
             <p><span className="font-bold text-slate-900">Orbitales híbridos: </span>{nH}{c.fixed.length > 0 ? ` · p sin hibridar: ${c.fixed.length}` : ''}</p>
             <p><span className="font-bold text-slate-900">Ángulo entre híbridos: </span>{fmt(angle)}°</p>
             <div className="pt-1 border-t border-slate-100 overflow-x-auto">
               <MathText text={`$\\psi_{${c.tex}} = ${fmt(c.cs)}\\,\\psi_s + ${fmt(c.cp)}\\,\\psi_{p}$`} />
             </div>
-            <p className="text-xs text-slate-500">Cada híbrido combina s con un p orientado hacia su dirección. El cuadrado de los coeficientes es el porcentaje de carácter s y p.</p>
+            <p className="text-xs text-slate-500">Cada híbrido suma s con un p orientado hacia su dirección: por un lado se suman (lóbulo grande) y por el otro se restan (lóbulo pequeño).</p>
           </div>
         </div>
       </div>
@@ -268,9 +326,8 @@ export default function HybridizationSimulator() {
           ))}
           {[0, 1].map((i) => (
             <g key={i}>
-              <text x={colX[i]} y={yP + 17} fontSize="10" fill="#64748b" transform={`translate(-0 0)`} />
-              <Slot x={colX[i] + 6} y={yP} up={i === 0 ? true : true} />
-              <Slot x={colX[i] + 34} y={yP} up={i === 0 ? true : true} />
+              <Slot x={colX[i] + 6} y={yP} up />
+              <Slot x={colX[i] + 34} y={yP} up />
               <Slot x={colX[i] + 62} y={yP} up={i === 1} />
               <text x={colX[i] + 92} y={yP + 17} fontSize="11" fill="#64748b">2p</text>
               <Slot x={colX[i] + 6} y={yS} up down={i === 0} />
@@ -282,7 +339,6 @@ export default function HybridizationSimulator() {
           <line x1={258} y1={95} x2={282} y2={95} stroke="#94a3b8" strokeWidth={2} />
           <polygon points="282,95 274,90 274,100" fill="#94a3b8" />
 
-          {/* Columna 3: híbridos a energía intermedia */}
           {c.dirs.map((_, k) => <Slot key={k} x={colX[2] + 6 + k * 28} y={yH} up />)}
           <text x={colX[2] + 6 + nH * 28 + 4} y={yH + 17} fontSize="11" fontWeight="700" fill={BLUE}>{c.label}</text>
           {c.fixed.map((_, k) => <Slot key={`f${k}`} x={colX[2] + 6 + k * 28} y={yP} up />)}

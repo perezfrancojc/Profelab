@@ -18,8 +18,8 @@ const en = (n: number, Z: number) => -(E0 * Z * Z) / (n * n);
 const dE = (a: number, b: number, Z: number) => E0 * Z * Z * (1 / (a * a) - 1 / (b * b)); // a < b
 
 function wlColor(nm: number) {
-  if (nm < 380) return '#7c3aed';
-  if (nm > 750) return '#b91c1c';
+  if (nm < 380) return '#a855f7';
+  if (nm > 750) return '#dc2626';
   let r = 0, g = 0, b = 0;
   if (nm < 440) { r = -(nm - 440) / 60; b = 1; }
   else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
@@ -32,6 +32,7 @@ function wlColor(nm: number) {
   return `rgb(${c(r)},${c(g)},${c(b)})`;
 }
 const region = (nm: number) => (nm < 380 ? 'ultravioleta' : nm > 750 ? 'infrarrojo' : 'visible');
+const tag = (nm: number) => (nm < 380 ? 'UV' : nm > 750 ? 'IR' : 'visible');
 
 type Photon = {
   id: number; kind: 'in' | 'out'; x: number; y: number; vx: number; vy: number;
@@ -39,7 +40,7 @@ type Photon = {
   outcome?: 'abs' | 'ion' | 'pass'; m?: number;
 };
 type Line = { nm: number; from: number; to: number };
-type Last = { from: number; to: number; nm: number; kind: 'abs' | 'em' };
+type Last = { from: number; to: number; nm: number; E: number; kind: 'abs' | 'em' };
 type Sim = {
   level: number; theta: number; r: number; ion: boolean; ex: number; ey: number; evx: number; evy: number;
   photons: Photon[]; nextId: number; idle: number; Z: number; auto: boolean;
@@ -47,11 +48,15 @@ type Sim = {
 
 const QUESTIONS = [
   { q: 'Con el hidrógeno en n = 1, prueba 10,0 eV y luego 10,2 eV. ¿Qué diferencia hay?', a: 'Con 10,2 eV el fotón coincide exactamente con el salto n = 1 → 2 y se absorbe. Con 10,0 eV no hay ningún salto permitido: la energía está cuantizada y el átomo no puede absorber "un poco".' },
-  { q: 'Excita el electrón a n = 3 y deja que caiga de dos maneras: 3 → 1 directo, o 3 → 2 → 1. ¿Qué fotones se emiten?', a: 'Directo: un solo fotón ultravioleta (102,6 nm). Por pasos: uno rojo (656 nm, serie Balmer) y otro ultravioleta (121,6 nm). La suma de energías es la misma en los dos caminos.' },
-  { q: '¿Por qué las líneas visibles del hidrógeno (serie de Balmer) terminan todas en n = 2?', a: 'Porque los saltos hasta n = 2 liberan entre 1,9 y 3,4 eV, justo la energía de la luz visible. Los saltos a n = 1 liberan más energía (ultravioleta) y los que acaban en n = 3 menos (infrarrojo).' },
+  { q: 'Excita el electrón a n = 3 y deja que caiga de dos maneras: 3 → 1 directo, o 3 → 2 → 1. ¿Qué fotones se emiten y dónde caen en el espectro?', a: 'Directo: un solo fotón ultravioleta (102,6 nm). Por pasos: uno rojo (656 nm, visible, serie Balmer) y otro ultravioleta (121,6 nm). La suma de energías es la misma en los dos caminos.' },
+  { q: '¿Por qué solo algunas líneas del hidrógeno se ven con los ojos?', a: 'Porque solo los saltos que terminan en n = 2 (serie de Balmer) liberan entre 1,9 y 3,4 eV, la energía de la luz visible. Los que acaban en n = 1 (Lyman) son ultravioleta y los que acaban en n ≥ 3 son infrarrojos: existen, pero no se ven.' },
   { q: 'Lanza un fotón de 14 eV al hidrógeno en n = 1. ¿Qué pasa con la energía sobrante?', a: 'La energía de ionización es 13,6 eV: el electrón escapa y los 0,4 eV restantes se convierten en su energía cinética.' },
-  { q: 'Cambia a He⁺. ¿Por qué todas las energías son 4 veces mayores?', a: 'En un átomo hidrogenoide E = −13,6·Z²/n². El helio tiene Z = 2, así que las energías se multiplican por Z² = 4 y las líneas se desplazan al ultravioleta.' },
+  { q: 'Cambia a He⁺. ¿Por qué todas las líneas se desplazan hacia el ultravioleta?', a: 'En un átomo hidrogenoide E = −13,6·Z²/n². Con Z = 2 las energías se multiplican por 4 y las longitudes de onda se dividen entre 4: las líneas se mueven a la izquierda del espectro.' },
 ];
+
+const EVT_W = 20, EVT_R = 540; // límites del espectro
+const LOGMIN = 1, LOGSPAN = 3; // 10 nm … 10 000 nm
+const SXF = (nm: number) => EVT_W + ((Math.log10(nm) - LOGMIN) / LOGSPAN) * (EVT_R - EVT_W);
 
 export default function AtomSimulator() {
   const [Z, setZ] = useState(1);
@@ -96,7 +101,7 @@ export default function AtomSimulator() {
     const { E, nm } = emit(from, k);
     s.level = k;
     setLvl(k);
-    setLast({ from, to: k, nm, kind: 'em' });
+    setLast({ from, to: k, nm, E, kind: 'em' });
     setMsg(`Emisión n = ${from} → n = ${k}: fotón de ${fmt(E)} eV, λ = ${fmt(nm)} nm (${region(nm)}${k <= 5 ? `, serie de ${SERIES[k]}` : ''}).`);
     setLines((prev) => (prev.some((l) => l.from === from && l.to === k) ? prev : [...prev, { nm, from, to: k }]));
     pushEvent(`emit:${from}-${k}:Z${s.Z}`);
@@ -109,7 +114,7 @@ export default function AtomSimulator() {
       const from = s.level;
       s.level = p.m;
       setLvl(p.m);
-      setLast({ from, to: p.m, nm: p.nm, kind: 'abs' });
+      setLast({ from, to: p.m, nm: p.nm, E: p.energy, kind: 'abs' });
       setMsg(`Fotón absorbido: el electrón salta de n = ${from} a n = ${p.m} (ΔE = ${fmt(p.energy)} eV). Ahora está excitado.`);
       pushEvent(`jump:${from}-${p.m}`);
     } else if (p.outcome === 'ion') {
@@ -172,12 +177,11 @@ export default function AtomSimulator() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const reset = (z = Z) => {
+  const reset = () => {
     const s = sim.current;
     s.level = 1; s.ion = false; s.photons = []; s.r = rOf(1);
     setLvl(1); setIonized(false); setLast(null); setLines([]);
     setMsg('Átomo en estado fundamental. Elige la energía del fotón y pulsa «Lanzar fotón».');
-    void z;
   };
 
   const changeZ = (v: '1' | '2' | '3') => {
@@ -185,7 +189,7 @@ export default function AtomSimulator() {
     sim.current.Z = z;
     setZ(z);
     setPe(Math.round(10.2 * z * z * 100) / 100);
-    reset(z);
+    reset();
   };
 
   const fire = () => {
@@ -216,17 +220,12 @@ export default function AtomSimulator() {
   const maxE = Math.round(E0 * Z * Z * 1.15 * 10) / 10;
   const nmNow = HC / pe;
 
-  // Diagrama de niveles
-  const yL = (n: number) => 24 + 306 / (n * n);
+  // Diagrama de niveles (espaciado uniforme: esquema, no a escala)
+  const yL = (n: number) => 352 - (n - 1) * 58;
 
-  // Espectro
-  const SX = (nm: number) => 20 + ((nm - 380) / 370) * 520;
-  const possible: number[] = [];
-  for (let n = 2; n <= NMAX; n++) for (let k = 1; k < n; k++) {
-    const nm = HC / dE(k, n, Z);
-    if (nm >= 380 && nm <= 750) possible.push(nm);
-  }
-  const hidden = lines.filter((l) => l.nm < 380 || l.nm > 750);
+  // Transiciones posibles (marcas grises del espectro)
+  const possible: { nm: number }[] = [];
+  for (let n = 2; n <= NMAX; n++) for (let k = 1; k < n; k++) possible.push({ nm: HC / dE(k, n, Z) });
 
   const challenges: Challenge[] = [
     { id: 'first', title: 'Primer salto cuántico', text: 'Consigue que el electrón absorba un fotón y suba de nivel.', hint: 'Usa uno de los botones «n → m» con la energía exacta de una transición, y lanza el fotón.', solved: events.some((e) => e.startsWith('jump:')), live: `nivel actual n = ${lvl}` },
@@ -236,13 +235,20 @@ export default function AtomSimulator() {
     { id: 'ion', title: 'Arrancar el electrón', text: 'Ioniza el átomo.', hint: 'Necesitas una energía igual o mayor que la de ionización: 13,6·Z² eV desde n = 1.', solved: events.includes('ionized') },
   ];
 
-  const spectrumGradient = Array.from({ length: 11 }, (_, i) => ({ o: i / 10, c: wlColor(380 + (370 * i) / 10) }));
+  const bandStops = Array.from({ length: 9 }, (_, i) => {
+    const nm = 380 + (370 * i) / 8;
+    return { o: (Math.log10(nm) - Math.log10(380)) / (Math.log10(750) - Math.log10(380)), c: wlColor(nm) };
+  });
+
+  const Swatch = ({ nm }: { nm: number }) => (
+    <i className="w-3 h-3 rounded-full inline-block shrink-0 border border-slate-400/60" style={{ background: wlColor(nm) }} />
+  );
 
   return (
     <div className="space-y-8">
       <Tabs value={String(Z) as '1' | '2' | '3'} onChange={changeZ} items={[{ id: '1', label: 'Hidrógeno (H)' }, { id: '2', label: 'Helio ionizado (He⁺)' }, { id: '3', label: 'Litio 2+ (Li²⁺)' }]} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-6">
           <div className={`${CARD} sm:p-3`}>
             <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full h-auto select-none rounded-xl" role="img" aria-label={`Modelo de Bohr: electrón en el nivel n = ${lvl}`}>
@@ -262,7 +268,6 @@ export default function AtomSimulator() {
               <circle cx={C} cy={C} r={13 + Z * 2} fill="url(#atom-nuc)" />
               <text x={C} y={C + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">{Z}p⁺</text>
 
-              {/* Electrón */}
               {ex > -40 && ex < SIZE + 40 && ey > -40 && ey < SIZE + 40 && (
                 <g>
                   <circle cx={ex} cy={ey} r={14} fill="#38bdf8" opacity={0.7} filter="url(#atom-glow)" />
@@ -271,57 +276,85 @@ export default function AtomSimulator() {
                 </g>
               )}
 
-              {/* Fotones */}
+              {/* Fotones: la longitud de onda dibujada depende de λ (escala logarítmica) */}
               {s.photons.map((p) => {
                 const v = Math.hypot(p.vx, p.vy) || 1;
                 const ux = p.vx / v, uy = p.vy / v;
-                const lam = Math.max(8, Math.min(40, p.nm / 10));
+                const lam = 6 + 10 * Math.log10(Math.max(10, p.nm) / 10);
+                const amp0 = p.nm < 380 ? 7 : p.nm > 750 ? 4.5 : 5.5;
                 let d = '';
-                for (let k = 0; k <= 22; k++) {
-                  const along = -k * 2.4;
-                  const amp = 5 * Math.sin((k * 2.4 * 2 * Math.PI) / lam) * (1 - k / 26);
+                for (let k = 0; k <= 30; k++) {
+                  const along = -k * 2.2;
+                  const amp = amp0 * Math.sin((k * 2.2 * 2 * Math.PI) / lam) * (1 - k / 34);
                   d += `${k ? 'L' : 'M'}${(p.x + ux * along - uy * amp).toFixed(1)},${(p.y + uy * along + ux * amp).toFixed(1)} `;
                 }
+                const dashed = p.nm < 380 ? '2 3' : p.nm > 750 ? '9 4' : undefined;
                 return (
                   <g key={p.id}>
-                    <path d={d} fill="none" stroke={p.color} strokeWidth={2.4} strokeLinecap="round" />
+                    <path d={d} fill="none" stroke={p.color} strokeWidth={p.nm < 380 ? 3 : 2.4} strokeLinecap="round" strokeDasharray={dashed} />
                     <circle cx={p.x} cy={p.y} r={5} fill={p.color} />
                     <circle cx={p.x} cy={p.y} r={9} fill={p.color} opacity={0.35} filter="url(#atom-glow)" />
+                    <text x={p.x} y={p.y - 14} textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff" stroke="#0b1220" strokeWidth={3} paintOrder="stroke">
+                      {fmt(p.nm)} nm · {tag(p.nm)}
+                    </text>
                   </g>
                 );
               })}
             </svg>
             <p className="text-sm text-slate-700 font-semibold px-2 pt-2 min-h-[3.2rem]">{msg}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 px-2 pb-1">
+              <span><b style={{ color: '#a855f7' }}>Ultravioleta</b>: onda corta, muy energético (punteado)</span>
+              <span><b>Visible</b>: onda media, color real</span>
+              <span><b style={{ color: '#dc2626' }}>Infrarrojo</b>: onda larga, poco energético (rayado)</span>
+            </div>
           </div>
 
-          {/* Espectro */}
+          {/* Espectro completo */}
           <div className={`${CARD} sm:p-4 space-y-2`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-black text-slate-900">Espectro de emisión (visible)</p>
+              <p className="text-sm font-black text-slate-900">Espectro de emisión completo</p>
               {lines.length > 0 && <button type="button" onClick={() => setLines([])} className="text-xs font-bold underline text-slate-500">Borrar espectro</button>}
             </div>
-            <svg viewBox="0 0 560 78" className="w-full h-auto" role="img" aria-label="Espectro de emisión observado">
+            <svg viewBox="0 0 560 118" className="w-full h-auto" role="img" aria-label="Espectro de emisión del átomo, de ultravioleta a infrarrojo">
               <defs>
-                <linearGradient id="spec-bg" x1="0" y1="0" x2="1" y2="0">
-                  {spectrumGradient.map((s2) => <stop key={s2.o} offset={s2.o} stopColor={s2.c} stopOpacity={0.22} />)}
+                <linearGradient id="spec-band" x1="0" y1="0" x2="1" y2="0">
+                  {bandStops.map((b) => <stop key={b.o} offset={b.o} stopColor={b.c} />)}
                 </linearGradient>
               </defs>
-              <rect x={20} y={8} width={520} height={42} fill="#0b1220" rx={4} />
-              <rect x={20} y={8} width={520} height={42} fill="url(#spec-bg)" rx={4} />
-              {possible.map((nm, i) => <line key={i} x1={SX(nm)} y1={42} x2={SX(nm)} y2={50} stroke="#94a3b8" strokeWidth={1.5} />)}
-              {lines.filter((l) => l.nm >= 380 && l.nm <= 750).map((l) => (
-                <g key={`${l.from}-${l.to}`}>
-                  <line x1={SX(l.nm)} y1={8} x2={SX(l.nm)} y2={50} stroke={wlColor(l.nm)} strokeWidth={3} />
-                  <text x={SX(l.nm)} y={72} textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">{Math.round(l.nm)}</text>
+              <rect x={EVT_W} y={8} width={EVT_R - EVT_W} height={46} fill="#0b1220" rx={4} />
+              <rect x={SXF(380)} y={8} width={SXF(750) - SXF(380)} height={46} fill="url(#spec-band)" opacity={0.9} />
+              <text x={(EVT_W + SXF(380)) / 2} y={22} textAnchor="middle" fontSize="10" fontWeight="700" fill="#c4b5fd">ULTRAVIOLETA</text>
+              <text x={(SXF(380) + SXF(750)) / 2} y={22} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0b1220">VISIBLE</text>
+              <text x={(SXF(750) + EVT_R) / 2} y={22} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fca5a5">INFRARROJO</text>
+
+              {possible.map((p, i) => <line key={i} x1={SXF(p.nm)} y1={44} x2={SXF(p.nm)} y2={54} stroke="#94a3b8" strokeWidth={1.5} />)}
+
+              {lines.map((l) => (
+                <line key={`${l.from}-${l.to}`} x1={SXF(l.nm)} y1={6} x2={SXF(l.nm)} y2={54} stroke={wlColor(l.nm)} strokeWidth={3.5} />
+              ))}
+              {lines.map((l, i) => (
+                <g key={`t${l.from}-${l.to}`}>
+                  <line x1={SXF(l.nm)} y1={54} x2={SXF(l.nm)} y2={62 + (i % 3) * 11} stroke="#94a3b8" strokeWidth={0.8} />
+                  <text x={SXF(l.nm)} y={72 + (i % 3) * 11} textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">{l.from}→{l.to}</text>
                 </g>
               ))}
-              {[400, 500, 600, 700].map((nm) => <text key={nm} x={SX(nm)} y={62} textAnchor="middle" fontSize="9.5" fill="#94a3b8">{nm} nm</text>)}
+
+              {[10, 100, 1000, 10000].map((nm) => (
+                <g key={nm}>
+                  <line x1={SXF(nm)} y1={54} x2={SXF(nm)} y2={58} stroke="#64748b" />
+                  <text x={SXF(nm)} y={112} textAnchor={nm === 10 ? 'start' : nm === 10000 ? 'end' : 'middle'} fontSize="10" fill="#64748b">{nm >= 1000 ? `${nm / 1000} µm` : `${nm} nm`}</text>
+                </g>
+              ))}
             </svg>
-            <p className="text-[11px] text-slate-500">Las marcas grises indican dónde caerían las líneas visibles posibles (desde n ≤ {NMAX}); las de color son las que has producido.</p>
-            {hidden.length > 0 && (
-              <p className="text-xs font-semibold text-slate-700">
-                Fuera del visible: {hidden.map((l) => `${fmt(l.nm)} nm (${region(l.nm)}, ${l.from}→${l.to})`).join(' · ')}
-              </p>
+            <p className="text-[11px] text-slate-500">Escala logarítmica de longitud de onda. Marcas grises: todas las líneas posibles (n ≤ {NMAX}); las de color son las que has producido, con su transición debajo.</p>
+            {lines.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {lines.map((l) => (
+                  <span key={`${l.from}-${l.to}`} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">
+                    <Swatch nm={l.nm} /> {l.from}→{l.to} · {fmt(l.nm)} nm · {region(l.nm)}{l.to <= 5 ? ` · ${SERIES[l.to]}` : ''}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
         </div>
@@ -333,7 +366,7 @@ export default function AtomSimulator() {
               <label htmlFor="atom-e" className="text-xs font-bold text-slate-600">Energía exacta:</label>
               <input id="atom-e" type="number" step="0.01" min={0.1} value={pe} onChange={(e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v > 0) setPe(v); }} className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-semibold" />
               <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <i className="w-4 h-4 rounded-full inline-block border border-slate-300" style={{ background: wlColor(nmNow) }} />
+                <Swatch nm={nmNow} />
                 λ = {fmt(nmNow)} nm · {region(nmNow)}
               </span>
             </div>
@@ -343,8 +376,8 @@ export default function AtomSimulator() {
                 <p className="text-xs font-bold text-slate-500 mb-1.5">Energías de absorción desde n = {lvl}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {Array.from({ length: NMAX - lvl }, (_, i) => lvl + 1 + i).map((m) => (
-                    <button key={m} type="button" onClick={() => setPe(Math.round(dE(lvl, m, Z) * 100) / 100)} className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-                      {lvl}→{m} · {fmt(dE(lvl, m, Z))} eV
+                    <button key={m} type="button" onClick={() => setPe(Math.round(dE(lvl, m, Z) * 100) / 100)} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                      <Swatch nm={HC / dE(lvl, m, Z)} /> {lvl}→{m} · {fmt(dE(lvl, m, Z))} eV
                     </button>
                   ))}
                   <button type="button" onClick={() => setPe(Math.round(-en(lvl, Z) * 100) / 100 + 0.5)} className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
@@ -356,7 +389,7 @@ export default function AtomSimulator() {
 
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={fire} className="text-white font-bold text-sm py-3 rounded-xl transition hover:opacity-90" style={{ backgroundColor: BLUE }}>Lanzar fotón</button>
-              <button type="button" onClick={() => reset()} className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm py-3 rounded-xl transition">Reiniciar átomo</button>
+              <button type="button" onClick={reset} className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm py-3 rounded-xl transition">Reiniciar átomo</button>
             </div>
           </div>
 
@@ -365,8 +398,8 @@ export default function AtomSimulator() {
             {lvl > 1 && !ionized ? (
               <div className="flex flex-wrap gap-1.5">
                 {Array.from({ length: lvl - 1 }, (_, i) => i + 1).map((k) => (
-                  <button key={k} type="button" onClick={() => decay(k)} className="px-3 py-1.5 rounded-lg text-sm font-bold text-white transition hover:opacity-90" style={{ backgroundColor: wlColor(HC / dE(k, lvl, Z)) === '#7c3aed' ? '#7c3aed' : BLUE }}>
-                    Caer a n = {k}
+                  <button key={k} type="button" onClick={() => decay(k)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">
+                    <Swatch nm={HC / dE(k, lvl, Z)} /> Caer a n = {k} <span className="text-xs font-semibold text-slate-500">({fmt(HC / dE(k, lvl, Z))} nm)</span>
                   </button>
                 ))}
               </div>
@@ -381,27 +414,43 @@ export default function AtomSimulator() {
 
           <div className={`${CARD} sm:p-4`}>
             <p className="text-sm font-black text-slate-900 mb-1">Niveles de energía</p>
-            <svg viewBox="0 0 340 350" className="w-full h-auto" role="img" aria-label="Diagrama de niveles de energía">
-              <line x1={60} y1={24} x2={260} y2={24} stroke="#94a3b8" strokeDasharray="4 4" />
-              <text x={266} y={28} fontSize="11" fill="#64748b">∞ · 0 eV</text>
-              {Array.from({ length: NMAX }, (_, i) => i + 1).map((n) => (
-                <g key={n}>
-                  <line x1={60} y1={yL(n)} x2={260} y2={yL(n)} stroke={n === lvl && !ionized ? BLUE : '#cbd5e1'} strokeWidth={n === lvl && !ionized ? 3 : 1.5} />
-                  <text x={54} y={yL(n) + 4} textAnchor="end" fontSize="11" fontWeight="700" fill="#334155">{n}</text>
-                  <text x={266} y={yL(n) + 4} fontSize="10" fill="#64748b">{fmt(en(n, Z))} eV</text>
-                </g>
-              ))}
-              {!ionized && <circle cx={74} cy={yL(lvl)} r={6} fill={BLUE} stroke="#fff" strokeWidth={2} />}
+            <svg viewBox="0 0 400 390" className="w-full h-auto" role="img" aria-label="Diagrama de niveles de energía">
+              <text x={14} y={14} fontSize="10.5" fill="#64748b">n</text>
+              <text x={386} y={14} fontSize="10.5" fill="#64748b" textAnchor="end">Energía</text>
+
+              <line x1={44} y1={28} x2={290} y2={28} stroke="#94a3b8" strokeDasharray="4 4" />
+              <text x={30} y={32} textAnchor="end" fontSize="12" fontWeight="700" fill="#334155">∞</text>
+              <text x={386} y={32} textAnchor="end" fontSize="11" fill="#64748b">0 eV</text>
+
+              {Array.from({ length: NMAX }, (_, i) => i + 1).map((n) => {
+                const act = n === lvl && !ionized;
+                return (
+                  <g key={n}>
+                    <line x1={44} y1={yL(n)} x2={290} y2={yL(n)} stroke={act ? BLUE : '#cbd5e1'} strokeWidth={act ? 3 : 1.5} />
+                    <text x={30} y={yL(n) + 4} textAnchor="end" fontSize="12" fontWeight="700" fill={act ? BLUE : '#334155'}>{n}</text>
+                    <text x={386} y={yL(n) + 4} textAnchor="end" fontSize="11" fill={act ? BLUE : '#64748b'} fontWeight={act ? 700 : 400}>{fmt(en(n, Z))} eV</text>
+                  </g>
+                );
+              })}
+              {!ionized && <circle cx={64} cy={yL(lvl)} r={6.5} fill={BLUE} stroke="#fff" strokeWidth={2} />}
+
               {last && (() => {
                 const y1 = yL(last.from), y2 = yL(last.to), col = wlColor(last.nm), up = y2 < y1;
+                const ym = (y1 + y2) / 2;
+                const label1 = `${last.kind === 'abs' ? 'Absorbe' : 'Emite'} ${fmt(last.E)} eV`;
+                const label2 = `${fmt(last.nm)} nm · ${tag(last.nm)}`;
                 return (
                   <g>
-                    <line x1={160} y1={y1} x2={160} y2={y2 + (up ? 8 : -8)} stroke={col} strokeWidth={3} />
-                    <polygon points={up ? `160,${y2} 154,${y2 + 10} 166,${y2 + 10}` : `160,${y2} 154,${y2 - 10} 166,${y2 - 10}`} fill={col} />
+                    <line x1={170} y1={y1} x2={170} y2={y2 + (up ? 9 : -9)} stroke={col} strokeWidth={4} strokeDasharray={last.kind === 'abs' ? undefined : '6 4'} />
+                    <polygon points={up ? `170,${y2} 163,${y2 + 12} 177,${y2 + 12}` : `170,${y2} 163,${y2 - 12} 177,${y2 - 12}`} fill={col} />
+                    <rect x={182} y={ym - 17} width={104} height={34} rx={6} fill="#fff" stroke="#cbd5e1" />
+                    <text x={234} y={ym - 3} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0f172a">{label1}</text>
+                    <text x={234} y={ym + 11} textAnchor="middle" fontSize="10.5" fill="#475569">{label2}</text>
                   </g>
                 );
               })()}
             </svg>
+            <p className="text-[11px] text-slate-500">Esquema con niveles equiespaciados para que se lean bien (en realidad se juntan al subir de n). Flecha continua: absorción · discontinua: emisión.</p>
           </div>
 
           <div className={`${CARD} space-y-1.5 text-sm text-slate-700`}>

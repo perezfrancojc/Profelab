@@ -179,6 +179,34 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
     keywords: ['reaccion', 'cinetic', 'mecanismo', 'estequiometr', 'organic'],
   },
+
+    {
+    slug: 'gases-ideales',
+    title: 'Gases ideales: Boyle, Charles, Gay-Lussac y Avogadro',
+    description: 'Mueve el émbolo, calienta el gas o añade moles y mira cómo cambian las partículas y la presión según PV = nRT.',
+    subject: 'fq',
+    levels: '2.º ESO a 1.º Bachillerato',
+    subjectIds: ['fq-2eso', 'fq-3eso', 'fq-4eso', 'fq-1bach'],
+    keywords: ['gas', 'presion', 'estados', 'materia', 'termodinamic'],
+  },
+  {
+    slug: 'circuitos-ohm',
+    title: 'Circuitos eléctricos y ley de Ohm',
+    description: 'Cambia la tensión y las resistencias en circuitos simples, en serie y en paralelo, y mira cómo se reparten tensión, corriente y potencia.',
+    subject: 'fq',
+    levels: '3.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-3eso', 'fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['electric', 'corriente', 'circuito', 'ohm'],
+  },
+  {
+    slug: 'geometria-molecular',
+    title: 'Geometría molecular y pares no enlazantes',
+    description: 'Elige dominios de electrones y pares libres, gira la molécula en 3D y descubre su forma, ángulos, hibridación y polaridad (RPECV).',
+    subject: 'fq',
+    levels: '4.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['geometr', 'molecul', 'enlace', 'vsepr', 'rpecv'],
+  },
 ];
 
 function normalize(text: string) {

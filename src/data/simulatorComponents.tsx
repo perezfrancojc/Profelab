@@ -19,4 +19,7 @@ export const SIMULATOR_COMPONENTS: Record<string, ComponentType> = {
   'atomo-bohr': dynamic(() => import('@/components/simulators/AtomSimulator')),
   hibridacion: dynamic(() => import('@/components/simulators/HybridizationSimulator')),
   'mecanismos-reaccion': dynamic(() => import('@/components/simulators/ReactionSimulator')),
+    'gases-ideales': dynamic(() => import('@/components/simulators/GasSimulator')),
+  'circuitos-ohm': dynamic(() => import('@/components/simulators/CircuitSimulator')),
+  'geometria-molecular': dynamic(() => import('@/components/simulators/MolecularGeometrySimulator')),
 };

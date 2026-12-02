@@ -207,6 +207,16 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
     keywords: ['geometr', 'molecul', 'enlace', 'vsepr', 'rpecv'],
   },
+
+    {
+    slug: 'equilibrio-quimico',
+    title: 'Equilibrio químico y principio de Le Châtelier',
+    description: 'Perturba un equilibrio (concentraciones, volumen, temperatura, catalizador) y mira cómo se desplaza, con partículas, gráficas y Q frente a K.',
+    subject: 'fq',
+    levels: '2.º Bachillerato',
+    subjectIds: ['fq-1bach', 'fq-2bach'],
+    keywords: ['equilibrio', 'chatelier', 'reaccion', 'cinetic'],
+  },
 ];
 
 function normalize(text: string) {

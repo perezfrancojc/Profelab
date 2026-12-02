@@ -26,4 +26,7 @@ export const SIMULATOR_COMPONENTS: Record<string, ComponentType> = {
   pila: dynamic(() => import('@/components/simulators/GalvanicCellSimulator')),
   'tipos-de-enlace': dynamic(() => import('@/components/simulators/BondTypesSimulator')),
   'fuerzas-intermoleculares': dynamic(() => import('@/components/simulators/IntermolecularSimulator')),
+  'cinetica-colisiones': dynamic(() => import('@/components/simulators/CollisionKineticsSimulator')),
+  'efecto-fotoelectrico': dynamic(() => import('@/components/simulators/PhotoelectricSimulator')),
+  'ondas-interferencia': dynamic(() => import('@/components/simulators/WavesSimulator')),
 };

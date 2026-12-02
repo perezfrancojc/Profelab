@@ -66,78 +66,172 @@ const PROPS: Record<'metal' | 'ionic' | 'cov', { title: string; rows: [string, s
 
 /* ---------- Dibujo: enlace entre dos átomos ---------- */
 function BondView({ A, B, kind, dist, t }: { A: El; B: El; kind: Kind; dist: number; t: number }) {
-  const W = 600, H = 300, cy = 150;
-  const rA0 = 10 + A.rad * 0.2, rB0 = 10 + B.rad * 0.2, sum = rA0 + rB0;
+  const W = 600, H = 340, cy = 160;
+  const rA0 = 34 + A.rad * 0.16, rB0 = 34 + B.rad * 0.16, sum = rA0 + rB0;
   const ionic = kind === 'ionic';
-  const bondSep = ionic ? sum * 0.8 : sum * 0.7;
-  const farSep = Math.min(sum + 190, 560 - Math.max(rA0, rB0) * 2);
-  const sep = bondSep + (farSep - bondSep) * (dist / 100);
-  const p = clamp((sum * 1.1 - sep) / (sum * 0.3), 0, 1);
-  const xA = W / 2 - sep / 2, xB = W / 2 + sep / 2;
   const aCat = A.en < B.en;
   const cat = aCat ? A : B, an = aCat ? B : A;
+  const bondSep = ionic ? sum * 0.95 : sum * 0.66;
+  const maxR0 = Math.max(rA0, rB0);
+  const farSep = Math.max(bondSep + 60, Math.min(sum + 220, 2 * (286 - maxR0 * 1.25)));
+  const sep = bondSep + (farSep - bondSep) * (dist / 100);
+  const p = ionic
+    ? clamp((sum * 1.5 - sep) / (sum * 0.55), 0, 1)
+    : clamp((sum * 1.05 - sep) / (sum * 0.39), 0, 1);
+  const xA = W / 2 - sep / 2, xB = W / 2 + sep / 2;
+
   let rA = rA0, rB = rB0;
   if (ionic) {
-    rA = aCat ? rA0 * (1 - 0.45 * p) : rA0 * (1 + 0.25 * p);
-    rB = aCat ? rB0 * (1 + 0.25 * p) : rB0 * (1 - 0.45 * p);
+    const sh = 1 - 0.4 * p, gr = 1 + 0.22 * p;
+    rA = aCat ? rA0 * sh : rA0 * gr;
+    rB = aCat ? rB0 * gr : rB0 * sh;
   }
+  const done = ionic && p > 0.9;
+  const dEN = Math.abs(A.en - B.en);
+  const polar = kind === 'polar' && p > 0.4;
+  const hiA = A.en > B.en;
+  const xCat = aCat ? xA : xB, xAn = aCat ? xB : xA;
+  const chg = (n: number, s: string) => (n === 1 ? s : `${n}${s}`);
+
+  const lensL = xB - rB, lensR = xA + rA, lensW = lensR - lensL;
   const bias = ionic ? 0 : clamp((B.en - A.en) / 2.2, -0.85, 0.85);
-  const cx = W / 2 + bias * sep * 0.28 * p;
-  const rx = sep * 0.38 * p + 10, ry = Math.min(rA, rB) * 0.6 + 8;
-  const polar = kind === 'polar' && p > 0.5;
+  const lensC = (lensL + lensR) / 2 + bias * lensW * 0.28;
   const maxR = Math.max(rA, rB);
 
-  const lab = (x: number, r: number, el: El, charge?: string) => (
+  const badge = (x: number, y: number, text: string, color: string) => (
     <g>
-      <circle cx={x} cy={cy} r={r} fill={el.color} fillOpacity={0.4} stroke={el.color === '#e2e8f0' ? '#94a3b8' : el.color} strokeWidth={3} />
-      <text x={x} y={cy + 5} textAnchor="middle" fontSize={Math.max(14, Math.min(22, r * 0.6))} fontWeight="900" fill="#0f172a">{el.s}</text>
-      {charge && <text x={x + r * 0.7} y={cy - r * 0.6} fontSize="18" fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth={3} paintOrder="stroke">{charge}</text>}
+      <circle cx={x} cy={y} r={20} fill="#fff" stroke={color} strokeWidth={3.5} />
+      <text x={x} y={y + 7} textAnchor="middle" fontSize="21" fontWeight="900" fill={color}>{text}</text>
     </g>
   );
-
-  const chCat = ionic && p > 0.9 ? `${SUPC[cat.ch]}` : undefined;
-  const chAn = ionic && p > 0.9 ? `${SUPA[an.ch]}` : undefined;
-  const xCat = aCat ? xA : xB, xAn = aCat ? xB : xA;
-  const ex = xCat + (xAn - xCat) * p, ey = cy - 30 * Math.sin(p * Math.PI);
-
-  const dxA = polar ? (A.en < B.en ? 'δ+' : 'δ−') : '', dxB = polar ? (A.en < B.en ? 'δ−' : 'δ+') : '';
+  const sym = (x: number, r: number, el: El, ion?: string) => (
+    <text x={x} y={cy + 9} textAnchor="middle" fontSize={clamp(r * 0.55, 22, 34)} fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth={4} paintOrder="stroke">
+      {el.s}{ion ?? ''}
+    </text>
+  );
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-xl select-none" role="img" aria-label={`${A.s} y ${B.s}: ${KIND_NAME[kind]}`} style={{ background: '#f8fafc' }}>
       <defs>
-        <radialGradient id="cov-cloud"><stop offset="0" stopColor="#fbbf24" stopOpacity="0.95" /><stop offset="1" stopColor="#fbbf24" stopOpacity="0" /></radialGradient>
+        <clipPath id="bv-clip"><circle cx={xA} cy={cy} r={rA} /></clipPath>
       </defs>
 
-      {lab(xA, rA, A, aCat ? chCat : chAn)}
-      {lab(xB, rB, B, aCat ? chAn : chCat)}
+      {/* Átomos */}
+      <circle cx={xA} cy={cy} r={rA} fill={A.color} fillOpacity={0.5} stroke="#475569" strokeWidth={3} />
+      <circle cx={xB} cy={cy} r={rB} fill={B.color} fillOpacity={0.5} stroke="#475569" strokeWidth={3} />
 
-      {!ionic && p > 0 && (
-        <g>
-          <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#cov-cloud)" opacity={p} />
-          {p > 0.2 && [0, 1].map((k) => (
-            <circle key={k} cx={cx + rx * 0.5 * Math.cos(t * 4 + k * Math.PI)} cy={cy + ry * 0.5 * Math.sin(t * 5.2 + k * Math.PI)} r={4.5} fill="#b45309" stroke="#fff" strokeWidth={1.2} />
-          ))}
-          {p > 0.6 && <text x={cx} y={cy - ry - 8} textAnchor="middle" fontSize="12" fontWeight="800" fill="#b45309">par de electrones compartido</text>}
-        </g>
-      )}
-
-      {ionic && p > 0 && p < 0.95 && <circle cx={ex} cy={ey} r={5.5} fill="#b45309" stroke="#fff" strokeWidth={1.5} />}
-      {ionic && p > 0.9 && (
-        <text x={W / 2} y={cy + maxR + 36} textAnchor="middle" fontSize="13" fontWeight="800" fill="#334155">atracción electrostática entre {cat.s}{SUPC[cat.ch]} y {an.s}{SUPA[an.ch]}</text>
-      )}
-      {ionic && p <= 0.9 && p > 0 && <text x={W / 2} y={cy - maxR - 18} textAnchor="middle" fontSize="13" fontWeight="800" fill="#b45309">{cat.s} cede electrones a {an.s}…</text>}
-
+      {/* Polaridad: tinte rojo en el más electronegativo, azul en el otro */}
       {polar && (
         <>
-          <text x={xA} y={cy - rA - 16} textAnchor="middle" fontSize="18" fontWeight="900" fill={dxA === 'δ+' ? '#2563eb' : '#dc2626'}>{dxA}</text>
-          <text x={xB} y={cy - rB - 16} textAnchor="middle" fontSize="18" fontWeight="900" fill={dxB === 'δ+' ? '#2563eb' : '#dc2626'}>{dxB}</text>
-          <line x1={A.en < B.en ? xA : xB} y1={cy + maxR + 30} x2={A.en < B.en ? xB : xA} y2={cy + maxR + 30} stroke="#dc2626" strokeWidth={3} strokeLinecap="round" />
-          <polygon points={A.en < B.en ? `${xB},${cy + maxR + 30} ${xB - 11},${cy + maxR + 24} ${xB - 11},${cy + maxR + 36}` : `${xA},${cy + maxR + 30} ${xA + 11},${cy + maxR + 24} ${xA + 11},${cy + maxR + 36}`} fill="#dc2626" />
-          <text x={W / 2} y={cy + maxR + 52} textAnchor="middle" fontSize="12" fontWeight="800" fill="#dc2626">momento dipolar hacia el átomo más electronegativo</text>
+          <circle cx={xA} cy={cy} r={rA} fill={hiA ? '#ef4444' : '#3b82f6'} fillOpacity={p * Math.min(0.38, dEN * 0.2)} />
+          <circle cx={xB} cy={cy} r={rB} fill={hiA ? '#3b82f6' : '#ef4444'} fillOpacity={p * Math.min(0.38, dEN * 0.2)} />
         </>
       )}
-      {kind === 'apolar' && p > 0.6 && <text x={W / 2} y={cy + maxR + 36} textAnchor="middle" fontSize="13" fontWeight="800" fill="#334155">los electrones se reparten por igual: sin polos</text>}
-      {p === 0 && <text x={W / 2} y={H - 14} textAnchor="middle" fontSize="12" fill="#64748b">Acerca los átomos con el deslizador para ver cómo se forma el enlace</text>}
+
+      {/* Zona de solapamiento (covalente) */}
+      {!ionic && lensW > 0 && (
+        <>
+          <g clipPath="url(#bv-clip)">
+            <circle cx={xB} cy={cy} r={rB} fill="#f59e0b" fillOpacity={0.62 * p} />
+          </g>
+          <g clipPath="url(#bv-clip)">
+            <circle cx={xB} cy={cy} r={rB} fill="none" stroke="#b45309" strokeWidth={2.5} />
+          </g>
+          <circle cx={xA} cy={cy} r={rA} fill="none" stroke="#475569" strokeWidth={3} />
+          {p > 0.15 &&
+            [0, 1].map((k) => (
+              <circle
+                key={k}
+                cx={lensC + Math.max(6, lensW * 0.26) * Math.cos(t * 4 + k * Math.PI)}
+                cy={cy + Math.min(rA, rB) * 0.42 * Math.sin(t * 5.2 + k * Math.PI)}
+                r={6}
+                fill="#92400e"
+                stroke="#fff"
+                strokeWidth={1.5}
+              />
+            ))}
+        </>
+      )}
+
+      {sym(xA, rA, A, done && aCat ? SUPC[cat.ch] : done && !aCat ? SUPA[an.ch] : undefined)}
+      {sym(xB, rB, B, done && !aCat ? SUPC[cat.ch] : done && aCat ? SUPA[an.ch] : undefined)}
+
+      {/* Transferencia de electrones */}
+      {ionic && p > 0.03 && p < 0.9 &&
+        Array.from({ length: cat.ch }, (_, k) => {
+          const q = clamp(p / 0.9, 0, 1);
+          return (
+            <circle
+              key={k}
+              cx={xCat + (xAn - xCat) * q}
+              cy={cy - 46 * Math.sin(Math.PI * q) + (k - (cat.ch - 1) / 2) * 18}
+              r={7}
+              fill="#b45309"
+              stroke="#fff"
+              strokeWidth={2}
+            />
+          );
+        })}
+
+      {/* Cargas de los iones */}
+      {done && (
+        <>
+          {badge(xCat, cy - (aCat ? rA : rB) - 30, chg(cat.ch, '+'), '#2563eb')}
+          {badge(xAn, cy - (aCat ? rB : rA) - 30, chg(an.ch, '−'), '#dc2626')}
+        </>
+      )}
+
+      {/* Cargas parciales */}
+      {polar && (
+        <>
+          {badge(xA, cy - rA - 30, hiA ? 'δ−' : 'δ+', hiA ? '#dc2626' : '#2563eb')}
+          {badge(xB, cy - rB - 30, hiA ? 'δ+' : 'δ−', hiA ? '#2563eb' : '#dc2626')}
+        </>
+      )}
+
+      {/* Textos explicativos */}
+      {ionic && p > 0.03 && p <= 0.9 && (
+        <text x={W / 2} y={cy + maxR + 36} textAnchor="middle" fontSize="14" fontWeight="800" fill="#b45309">
+          {cat.s} cede {cat.ch} {cat.ch === 1 ? 'electrón' : 'electrones'} a {an.s}…
+        </text>
+      )}
+      {done && (
+        <>
+          <text x={W / 2} y={cy + maxR + 34} textAnchor="middle" fontSize="14" fontWeight="800" fill="#334155">
+            {cat.s}{SUPC[cat.ch]} (pierde {cat.ch} e⁻, se encoge) · {an.s}{SUPA[an.ch]} (gana {an.ch} e⁻, se hincha)
+          </text>
+          <text x={W / 2} y={cy + maxR + 56} textAnchor="middle" fontSize="13" fontWeight="700" fill="#16a34a">
+            atracción electrostática entre iones de carga contraria
+          </text>
+        </>
+      )}
+      {!ionic && p > 0.6 && lensW > 0 && (
+        <text x={lensC} y={cy + maxR + 34} textAnchor="middle" fontSize="14" fontWeight="800" fill="#b45309">
+          zona de solapamiento: par de electrones compartido
+        </text>
+      )}
+      {polar && p > 0.6 && (
+        <>
+          <line x1={hiA ? xB : xA} y1={cy + maxR + 54} x2={hiA ? xA : xB} y2={cy + maxR + 54} stroke="#dc2626" strokeWidth={4} strokeLinecap="round" />
+          <polygon
+            points={hiA ? `${xA},${cy + maxR + 54} ${xA + 13},${cy + maxR + 47} ${xA + 13},${cy + maxR + 61}` : `${xB},${cy + maxR + 54} ${xB - 13},${cy + maxR + 47} ${xB - 13},${cy + maxR + 61}`}
+            fill="#dc2626"
+          />
+          <text x={W / 2} y={cy + maxR + 76} textAnchor="middle" fontSize="12" fontWeight="800" fill="#dc2626">
+            el par se desplaza hacia el átomo más electronegativo
+          </text>
+        </>
+      )}
+      {kind === 'apolar' && p > 0.6 && (
+        <text x={W / 2} y={cy + maxR + 56} textAnchor="middle" fontSize="13" fontWeight="800" fill="#334155">
+          los electrones se reparten por igual: sin polos
+        </text>
+      )}
+      {p === 0 && (
+        <text x={W / 2} y={H - 12} textAnchor="middle" fontSize="12" fill="#64748b">
+          Acerca los átomos con el deslizador para ver cómo se forma el enlace
+        </text>
+      )}
     </svg>
   );
 }

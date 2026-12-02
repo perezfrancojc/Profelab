@@ -245,6 +245,34 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
     keywords: ['intermolecular', 'enlace', 'disolucion', 'estados', 'materia'],
   },
+
+    {
+    slug: 'cinetica-colisiones',
+    title: 'Cinética química: teoría de colisiones',
+    description: 'Mira cómo chocan las partículas y cuándo reaccionan: energía de activación, temperatura, orientación y catalizador, con la distribución de Maxwell–Boltzmann.',
+    subject: 'fq',
+    levels: '4.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['cinetic', 'velocidad de reaccion', 'colision', 'reaccion'],
+  },
+  {
+    slug: 'efecto-fotoelectrico',
+    title: 'El efecto fotoeléctrico',
+    description: 'Ilumina un metal con luz de distinta frecuencia e intensidad y descubre por qué hace falta una frecuencia umbral. Mide la energía cinética y el potencial de frenado.',
+    subject: 'fq',
+    levels: '2.º Bachillerato',
+    subjectIds: ['fq-2bach'],
+    keywords: ['fotoelectric', 'cuantic', 'fisica moderna', 'fisica cuantica', 'luz'],
+  },
+  {
+    slug: 'ondas-interferencia',
+    title: 'Ondas e interferencia',
+    description: 'Suma dos ondas y observa interferencias constructivas y destructivas. Explora una cubeta de ondas con dos focos y una sonda que mide la diferencia de caminos.',
+    subject: 'fq',
+    levels: '4.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['onda', 'ondulatori', 'interferen', 'sonido', 'optica'],
+  },
 ];
 
 function normalize(text: string) {

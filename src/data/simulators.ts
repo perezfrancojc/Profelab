@@ -217,6 +217,34 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['fq-1bach', 'fq-2bach'],
     keywords: ['equilibrio', 'chatelier', 'reaccion', 'cinetic'],
   },
+
+    {
+    slug: 'pila',
+    title: 'Pila galvánica y puente salino',
+    description: 'Construye una pila con dos metales, cierra el circuito y mira cómo viajan los electrones por el hilo y los iones por el puente salino.',
+    subject: 'fq',
+    levels: '2.º Bachillerato',
+    subjectIds: ['fq-1bach', 'fq-2bach'],
+    keywords: ['pila', 'redox', 'electroquim', 'oxidacion', 'galvanic'],
+  },
+  {
+    slug: 'tipos-de-enlace',
+    title: 'Enlaces iónico, covalente y metálico',
+    description: 'Elige dos átomos, acércalos y mira cómo se forma el enlace según la electronegatividad. Compara cómo se comportan los sólidos al golpearlos y conducir.',
+    subject: 'fq',
+    levels: '3.º ESO a 1.º Bachillerato',
+    subjectIds: ['fq-3eso', 'fq-4eso', 'fq-1bach'],
+    keywords: ['enlace', 'ionic', 'covalent', 'metalic', 'periodica'],
+  },
+  {
+    slug: 'fuerzas-intermoleculares',
+    title: 'Fuerzas intermoleculares',
+    description: 'Dispersión, dipolo–dipolo, puente de hidrógeno e ion–dipolo: mira cómo actúan entre moléculas y cómo explican los puntos de ebullición.',
+    subject: 'fq',
+    levels: '4.º ESO a 2.º Bachillerato',
+    subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
+    keywords: ['intermolecular', 'enlace', 'disolucion', 'estados', 'materia'],
+  },
 ];
 
 function normalize(text: string) {

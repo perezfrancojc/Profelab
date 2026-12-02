@@ -23,4 +23,7 @@ export const SIMULATOR_COMPONENTS: Record<string, ComponentType> = {
   'circuitos-ohm': dynamic(() => import('@/components/simulators/CircuitSimulator')),
   'geometria-molecular': dynamic(() => import('@/components/simulators/MolecularGeometrySimulator')),
   'equilibrio-quimico': dynamic(() => import('@/components/simulators/LeChatelierSimulator')),
+  pila: dynamic(() => import('@/components/simulators/GalvanicCellSimulator')),
+  'tipos-de-enlace': dynamic(() => import('@/components/simulators/BondTypesSimulator')),
+  'fuerzas-intermoleculares': dynamic(() => import('@/components/simulators/IntermolecularSimulator')),
 };

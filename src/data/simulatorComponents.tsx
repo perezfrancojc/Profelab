@@ -29,4 +29,5 @@ export const SIMULATOR_COMPONENTS: Record<string, ComponentType> = {
   'cinetica-colisiones': dynamic(() => import('@/components/simulators/CollisionKineticsSimulator')),
   'efecto-fotoelectrico': dynamic(() => import('@/components/simulators/PhotoelectricSimulator')),
   'ondas-interferencia': dynamic(() => import('@/components/simulators/WavesSimulator')),
+  
 };

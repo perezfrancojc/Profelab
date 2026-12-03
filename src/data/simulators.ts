@@ -273,6 +273,25 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['fq-4eso', 'fq-1bach', 'fq-2bach'],
     keywords: ['onda', 'ondulatori', 'interferen', 'sonido', 'optica'],
   },
+
+    {
+    slug: 'campo-electrico',
+    title: 'Campo eléctrico y potencial',
+    description: 'Arrastra cargas puntuales y mira las líneas de campo, el potencial y la fuerza sobre una carga de prueba. Lanza partículas entre placas paralelas.',
+    subject: 'fq',
+    levels: '2.º Bachillerato',
+    subjectIds: ['fq-2bach'],
+    keywords: ['campo electric', 'electrostat', 'potencial', 'coulomb', 'carga'],
+  },
+  {
+    slug: 'campo-magnetico',
+    title: 'Campo magnético y fuerza de Lorentz',
+    description: 'Mueve una partícula cargada en campos eléctrico y magnético (círculo, selector de velocidades, cicloide) y mira las fuerzas entre hilos con corriente.',
+    subject: 'fq',
+    levels: '2.º Bachillerato',
+    subjectIds: ['fq-2bach'],
+    keywords: ['campo magnetic', 'magnetism', 'lorentz', 'electromagnet', 'corriente'],
+  },
 ];
 
 function normalize(text: string) {

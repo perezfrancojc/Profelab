@@ -292,6 +292,16 @@ export const SIMULATORS: SimulatorMeta[] = [
     subjectIds: ['fq-2bach'],
     keywords: ['campo magnetic', 'magnetism', 'lorentz', 'electromagnet', 'corriente'],
   },
+
+    {
+    slug: 'leyes-newton',
+    title: 'Leyes de Newton y fuerzas',
+    description: 'Empuja un bloque con rozamiento sobre un plano, comprueba la acción y reacción con dos patinadores y calcula tensiones en poleas y máquina de Atwood.',
+    subject: 'fq',
+    levels: '4.º ESO a 1.º Bachillerato',
+    subjectIds: ['fq-4eso', 'fq-1bach'],
+    keywords: ['newton', 'dinamica', 'fuerza', 'rozamiento', 'tension', 'plano inclinado'],
+  },
 ];
 
 function normalize(text: string) {

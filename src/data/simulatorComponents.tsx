@@ -31,4 +31,5 @@ export const SIMULATOR_COMPONENTS: Record<string, ComponentType> = {
   'ondas-interferencia': dynamic(() => import('@/components/simulators/WavesSimulator')),
   'campo-electrico': dynamic(() => import('@/components/simulators/ElectricFieldSimulator')),
   'campo-magnetico': dynamic(() => import('@/components/simulators/MagneticFieldSimulator')),
+  'leyes-newton': dynamic(() => import('@/components/simulators/NewtonSimulator')),
 };
